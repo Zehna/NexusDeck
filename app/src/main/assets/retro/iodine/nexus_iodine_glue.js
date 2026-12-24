@@ -1,34 +1,15 @@
 /**
- * NexusIodine — NexusDeck glue between the Android WebView and the real
+ * NexusIodine — NexusDeck v1.5.0 glue between the Android WebView and the real
  * IodineGBA core (MIT, Grant Galitz 2010-2017), vendored under
  * file:///android_asset/retro/iodine/.
  *
- * Real upstream API used here (no invented methods):
- *   IodineGUI-style on-thread instance: new GameBoyAdvanceEmulator()
- *   new GfxGlueCode(240, 160); Blitter.attachCanvas(canvas)
- *   Iodine.attachGraphicsFrameHandler(Blitter)
- *   Iodine.attachROM(new Uint8Array(bytes))
- *   Iodine.attachBIOS(new Uint8Array(bytes))   // optional, user-supplied only
- *   Iodine.play() / Iodine.pause()
- *   Iodine.setIntervalRate(8) + setInterval(() => Iodine.timerCallback(...), 8)
- *   Iodine.keyDown(index) / Iodine.keyUp(index)
- *     0=A, 1=B, 2=Select, 3=Start, 4=Right, 5=Left, 6=Up, 7=Down, 8=R, 9=L
- *
- * Known limitations in v1.1.5 (deliberate, not faked):
- * - NO audio: XAudioJS is an empty git submodule upstream, so no audio
- *   handler is attached. The emulator runs silent.
- * - NO save persistence: no save import/export handlers are attached, so
- *   saves live only in memory for the session.
- * - NO BIOS is bundled. Upstream Memory.js loadBIOS() returns failure
- *   (allowInit = 0) when the attached BIOS is not exactly 0x4000 bytes,
- *   which makes Iodine.play() pause the core again. A game therefore only
- *   starts when the user supplies their own 16 KiB GBA BIOS via
- *   attachBiosBase64() before finishRomLoad(), or when a future build adds
- *   a user BIOS picker. finishRomLoad() reports this honestly through
- *   #nexus-status instead of drawing a fake "running" frame.
- * - No Worker shims: WebView file:// pages do not provide the
- *   SharedArrayBuffer/Atomics the off-thread path needs, so the core always
- *   runs on-thread.
+ * v1.5.0 upgrades:
+ * - Structured telemetry bridge: getFps(), getStatus() JSON payload for the
+ *   native Jetpack Compose Hybrid Pro HUD.
+ * - Speed control: setSpeed(multiplier) for 1x / 2x fast-forward toggle.
+ * - Display mode bridge: setDisplayMode('fit' | 'stretch' | 'integer') and
+ *   setScanlines(enabled) for live Quick Menu adjustments.
+ * - Clean ROM reset() without reloading the WebView.
  */
 (function () {
     'use strict';
@@ -38,24 +19,62 @@
     var blitter = null;
     var romChunks = [];
     var romBytes = null;
+    var biosBytes = null;
     var romTitle = '';
     var biosAttached = false;
     var timerId = null;
+    var checkTimerId = null;
     var startTime = 0;
     var frameCount = 0;
     var lastFpsAt = 0;
+    var lastFpsValue = 0;
+    var lastStatusText = 'Loading core...';
+    var speedMultiplier = 1.0;
     var running = false;
 
+    function clearCheckTimer() {
+        if (checkTimerId !== null) {
+            clearTimeout(checkTimerId);
+            checkTimerId = null;
+        }
+    }
+
+    function scheduleCheckStarted(delayMs) {
+        clearCheckTimer();
+        checkTimerId = setTimeout(function () {
+            checkTimerId = null;
+            checkStarted();
+        }, delayMs);
+    }
+
+    function stopTimer() {
+        if (timerId !== null) {
+            clearInterval(timerId);
+            timerId = null;
+        }
+    }
+
+    function releaseAllKeysInternal() {
+        if (!emulator) {
+            return;
+        }
+        for (var i = 0; i <= 9; i++) {
+            try {
+                emulator.keyUp(i);
+            } catch (e) { /* core not running yet */ }
+        }
+    }
+
     function el(id) {
-        return document.getElementById(id);
+        return typeof document !== 'undefined' ? document.getElementById(id) : null;
     }
 
     function setStatus(text) {
+        lastStatusText = text;
         var node = el('nexus-status');
         if (node) {
             node.textContent = text;
         }
-        // Also surface fatal states in the note banner if the page has one.
         var note = el('nexus-note');
         if (note) {
             note.textContent = text;
@@ -65,7 +84,8 @@
         }
     }
 
-    function setFps(text) {
+    function setFps(value, text) {
+        lastFpsValue = value;
         var node = el('nexus-fps');
         if (node) {
             node.textContent = text;
@@ -91,8 +111,6 @@
             try {
                 emulator.timerCallback(((Date.now() - startTime) >>> 0));
             } catch (e) {
-                // A faulted core pauses itself (timerCallback default branch);
-                // never let the interval throw and spin.
                 if (typeof console !== 'undefined' && console.warn) {
                     console.warn('[NexusIodine] timerCallback error', e);
                 }
@@ -101,32 +119,28 @@
     }
 
     function checkStarted() {
-        // Iodine.play() pauses the core again when initializeCore() fails
-        // (e.g. no valid 0x4000-byte BIOS attached). The paused flag is
-        // bit 0x10 of emulatorStatus.
         if (!emulator) {
             return;
         }
         var paused = (emulator.emulatorStatus & 0x10) !== 0;
         if (paused) {
             running = false;
-            setStatus(
-                'BIOS diperlukan: pasang BIOS GBA milikmu (16 KiB) sebelum memuat ROM. ' +
-                'Tanpa BIOS yang valid, IodineGBA tidak bisa menginisialisasi core.'
-            );
-            setFps('0 FPS');
+            if (!biosAttached) {
+                setStatus(
+                    'BIOS diperlukan: letakkan gba_bios.bin (16 KiB) milikmu di folder /NexusDeck/bios ' +
+                    'atau buka game di engine eksternal.'
+                );
+            } else if (lastStatusText.indexOf('Paused') !== 0) {
+                setStatus('Core paused — periksa file BIOS/ROM atau coba Reset.');
+            }
+            setFps(0, '0 FPS');
         } else {
             running = true;
-            setStatus('Running — ' + romTitle + ' (audio off, saves in-memory)');
+            setStatus('Running — ' + romTitle);
         }
     }
 
     window.NexusIodine = {
-        /**
-         * Create the on-thread emulator and bind it to the canvas.
-         * Must be called once, after the DOM (and the canvas) exists.
-         * Safe to call again: re-initialises the emulator instance.
-         */
         init: function (canvasId) {
             var canvas = el(canvasId || 'nexus-screen');
             if (!canvas) {
@@ -134,32 +148,38 @@
                 return false;
             }
             try {
+                clearCheckTimer();
+                stopTimer();
                 emulator = new GameBoyAdvanceEmulator();
                 blitter = new GfxGlueCode(240, 160);
                 blitter.attachCanvas(canvas);
+                if (typeof blitter.setSmoothScaling === 'function') {
+                    blitter.setSmoothScaling(false);
+                }
                 emulator.attachGraphicsFrameHandler(blitter);
-                // play()/pause() invoke this callback unconditionally, so a
-                // handler must be attached before the first play() call.
                 emulator.attachPlayStatusHandler(function (isPlaying) {
                     running = !!isPlaying;
                 });
-                // FPS counter from the blitter's post-draw callback.
                 frameCount = 0;
                 lastFpsAt = Date.now();
+                lastFpsValue = 0;
                 blitter.attachGfxPostCallback(function () {
                     frameCount++;
                     var now = Date.now();
                     if (now - lastFpsAt >= 1000) {
-                        setFps(Math.round((frameCount * 1000) / (now - lastFpsAt)) + ' FPS');
+                        var fps = Math.round((frameCount * 1000) / (now - lastFpsAt));
+                        setFps(fps, fps + ' FPS');
                         frameCount = 0;
                         lastFpsAt = now;
                     }
                 });
                 romChunks = [];
                 romBytes = null;
+                biosBytes = null;
                 biosAttached = false;
+                speedMultiplier = 1.0;
                 setStatus('IodineGBA ready — waiting for ROM.');
-                setFps('-- FPS');
+                setFps(0, '-- FPS');
                 return true;
             } catch (e) {
                 setStatus('Error: gagal menginisialisasi IodineGBA: ' + (e && e.message ? e.message : e));
@@ -167,11 +187,6 @@
             }
         },
 
-        /**
-         * Append one Base64 chunk of the ROM. Kotlin sends the ROM in
-         * 256 KiB chunks so no single evaluateJavascript call approaches
-         * the Binder transaction limit.
-         */
         appendRomChunk: function (base64Chunk) {
             if (!emulator) {
                 return false;
@@ -185,11 +200,6 @@
             }
         },
 
-        /**
-         * Optional: attach a USER-SUPPLIED GBA BIOS (must be exactly
-         * 0x4000 = 16384 bytes). NexusDeck never bundles a BIOS.
-         * Returns true only when the BIOS was accepted.
-         */
         attachBiosBase64: function (base64Bios) {
             if (!emulator) {
                 return false;
@@ -201,6 +211,7 @@
                     return false;
                 }
                 emulator.attachBIOS(bios);
+                biosBytes = bios;
                 biosAttached = true;
                 return true;
             } catch (e) {
@@ -208,10 +219,6 @@
             }
         },
 
-        /**
-         * Concatenate the received chunks, attach the ROM and start the
-         * core. Returns false when there is no ROM data at all.
-         */
         finishRomLoad: function (title) {
             if (!emulator) {
                 setStatus('Error: IodineGBA belum diinisialisasi.');
@@ -237,17 +244,80 @@
             try {
                 emulator.attachROM(bytes);
                 startTimerIfNeeded();
+                frameCount = 0;
+                lastFpsAt = Date.now();
                 emulator.play();
+                if (typeof emulator.setSpeed === 'function') {
+                    emulator.setSpeed(speedMultiplier);
+                }
                 setStatus('Starting ' + romTitle + '...');
-                // play() fails synchronously (core pauses itself) when the
-                // core cannot initialise; confirm the real state shortly
-                // after instead of assuming success.
-                setTimeout(checkStarted, 500);
+                scheduleCheckStarted(500);
                 return true;
             } catch (e) {
                 setStatus('Error: gagal memuat ROM: ' + (e && e.message ? e.message : e));
                 return false;
             }
+        },
+
+        reset: function () {
+            if (!emulator || !romBytes) {
+                return false;
+            }
+            try {
+                clearCheckTimer();
+                releaseAllKeysInternal();
+                emulator.pause();
+                if (biosBytes) {
+                    emulator.attachBIOS(biosBytes);
+                }
+                emulator.attachROM(romBytes);
+                startTimerIfNeeded();
+                frameCount = 0;
+                lastFpsAt = Date.now();
+                emulator.play();
+                if (typeof emulator.setSpeed === 'function') {
+                    emulator.setSpeed(speedMultiplier);
+                }
+                setStatus('Restarted — ' + romTitle);
+                scheduleCheckStarted(400);
+                return true;
+            } catch (e) {
+                setStatus('Error: gagal me-reset ROM.');
+                return false;
+            }
+        },
+
+        setSpeed: function (multiplier) {
+            var clamped = Math.max(0.5, Math.min(3.0, Number(multiplier) || 1.0));
+            speedMultiplier = clamped;
+            if (emulator && typeof emulator.setSpeed === 'function') {
+                try {
+                    emulator.setSpeed(clamped);
+                } catch (e) { /* ignore */ }
+            }
+            return speedMultiplier;
+        },
+
+        setDisplayMode: function (mode) {
+            if (typeof document === 'undefined' || !document.body) {
+                return false;
+            }
+            var valid = (mode === 'stretch' || mode === 'integer') ? mode : 'fit';
+            document.body.classList.remove('mode-fit', 'mode-stretch', 'mode-integer');
+            document.body.classList.add('mode-' + valid);
+            return true;
+        },
+
+        setScanlines: function (enabled) {
+            if (typeof document === 'undefined' || !document.body) {
+                return false;
+            }
+            if (enabled) {
+                document.body.classList.add('scanlines');
+            } else {
+                document.body.classList.remove('scanlines');
+            }
+            return true;
         },
 
         keyDown: function (gbaIndex) {
@@ -276,13 +346,21 @@
             } catch (e) { /* core not running yet */ }
         },
 
+        releaseAllKeys: function () {
+            releaseAllKeysInternal();
+        },
+
         pause: function () {
             if (!emulator) {
                 return;
             }
             try {
+                clearCheckTimer();
+                releaseAllKeysInternal();
                 emulator.pause();
                 running = false;
+                frameCount = 0;
+                setFps(0, '0 FPS');
                 setStatus('Paused — ' + romTitle);
             } catch (e) { /* ignore */ }
         },
@@ -292,9 +370,47 @@
                 return;
             }
             try {
+                startTimerIfNeeded();
+                frameCount = 0;
+                lastFpsAt = Date.now();
                 emulator.play();
-                setTimeout(checkStarted, 300);
+                scheduleCheckStarted(300);
             } catch (e) { /* ignore */ }
+        },
+
+        destroy: function () {
+            clearCheckTimer();
+            stopTimer();
+            releaseAllKeysInternal();
+            if (emulator) {
+                try {
+                    emulator.pause();
+                } catch (e) { /* ignore */ }
+            }
+            running = false;
+            frameCount = 0;
+            setFps(0, '0 FPS');
+            romChunks = [];
+            romBytes = null;
+            biosBytes = null;
+            biosAttached = false;
+            emulator = null;
+            blitter = null;
+        },
+
+        getFps: function () {
+            return lastFpsValue;
+        },
+
+        getStatus: function () {
+            return JSON.stringify({
+                running: !!running,
+                romLoaded: !!romBytes,
+                biosAttached: !!biosAttached,
+                fps: lastFpsValue,
+                speed: speedMultiplier,
+                status: lastStatusText
+            });
         },
 
         isReady: function () {

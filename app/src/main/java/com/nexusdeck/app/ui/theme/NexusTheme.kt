@@ -41,6 +41,33 @@ object NexusPalette {
     )
 }
 
+/**
+ * Semantic design tokens for the v1.5.0 Hybrid Pro In-Game HUD & Virtual Gamepad.
+ * Replaces scattered hardcoded hex colors across InAppGameScreen and VirtualGamepad.
+ */
+object NexusHudTokens {
+    val GlassSurface = Color(0xCC0D0E16)
+    val GlassSurfaceElevated = Color(0xE6151726)
+    val GlassBorder = Color(0x38FFFFFF)
+    val GlassBorderActive = Color(0x9906B6D4)
+    val ControlFillIdle = Color(0xCC131624)
+    val ControlBorderIdle = Color(0x6694A3B8)
+    val ControlActiveText = Color(0xFF061018)
+    val AccentCyan = Color(0xFF00E5FF)
+    val AccentViolet = NexusPalette.SecondaryPurple
+    val ButtonA = Color(0xFF22C55E)
+    val ButtonB = Color(0xFFEF4444)
+    val ButtonX = Color(0xFF38BDF8)
+    val ButtonY = Color(0xFFFACC15)
+    val ButtonShoulder = AccentCyan
+    val ButtonSystem = Color(0xFFCBD5E1)
+    val StatusOk = Color(0xFF10B981)
+    val StatusWarning = Color(0xFFFACC15)
+    val StatusDanger = Color(0xFFEF4444)
+    val TextPrimary = NexusPalette.TextPrimary
+    val TextMuted = Color(0xFF94A3B8)
+}
+
 val NexusFullRoidDarkColorScheme = darkColorScheme(
     primary = NexusPalette.PrimaryViolet,
     onPrimary = Color.White,

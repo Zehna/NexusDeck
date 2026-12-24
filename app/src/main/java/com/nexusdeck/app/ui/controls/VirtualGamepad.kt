@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,15 +23,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,6 +49,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusdeck.app.core.engine.EmulatorJsEngine
+import com.nexusdeck.app.ui.theme.NexusHudTokens
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -53,70 +58,288 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 enum class VirtualGamepadButton(val label: String, val accentColor: Color) {
-    A("A", Color(0xFF22C55E)),
-    B("B", Color(0xFFEF4444)),
-    X("X", Color(0xFF38BDF8)),
-    Y("Y", Color(0xFFFACC15)),
-    L1("L1", Color(0xFF00E5FF)),
-    R1("R1", Color(0xFF00E5FF))
+    A("A", NexusHudTokens.ButtonA),
+    B("B", NexusHudTokens.ButtonB),
+    X("X", NexusHudTokens.ButtonX),
+    Y("Y", NexusHudTokens.ButtonY),
+    L1("L", NexusHudTokens.ButtonShoulder),
+    R1("R", NexusHudTokens.ButtonShoulder),
+    SELECT("SELECT", NexusHudTokens.ButtonSystem),
+    START("START", NexusHudTokens.ButtonSystem)
 }
 
+/**
+ * Hybrid Pro Virtual Gamepad overlay (v1.5.0):
+ * - Toggleable 8-way precision D-Pad or Analog Stick
+ * - Slide-across multitouch A/B/X/Y diamond (supports thumb roll B -> A)
+ * - Dedicated START & SELECT pill triggers
+ * - Dynamic opacity, control scale, haptic toggle, and auto-hide for physical gamepads
+ */
 @Composable
 fun VirtualGamepad(
     onJoystickMove: (x: Float, y: Float) -> Unit,
+    onDirectionsChanged: (Set<Int>) -> Unit = {},
     onButtonPress: (button: VirtualGamepadButton, isPressed: Boolean) -> Unit,
-    onPauseMenuClick: () -> Unit,
-    overlayOpacity: Float = 0.52f,
+    onPauseMenuClick: () -> Unit = {},
+    inputMode: DirectionInputMode = DirectionInputMode.DPAD,
+    overlayOpacity: Float = 0.62f,
+    controlScale: Float = 1.0f,
+    hapticsEnabled: Boolean = true,
+    isHiddenForPhysicalController: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    if (isHiddenForPhysicalController) return
+
+    val clampedScale = controlScale.coerceIn(HudPreferences.MIN_SCALE, HudPreferences.MAX_SCALE)
+    val clampedAlpha = overlayOpacity.coerceIn(HudPreferences.MIN_OPACITY, HudPreferences.MAX_OPACITY)
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 18.dp)
+            .padding(horizontal = 22.dp, vertical = 14.dp)
     ) {
-        // Baris Atas: Shoulder L1 (Kiri Atas), Tombol Pause/Menu (Tengah Atas), Shoulder R1 (Kanan Atas)
+        // Top Corners: L & R Shoulder Triggers (shifted slightly down to clear top HUD pill)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .padding(top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             ShoulderTriggerButton(
                 button = VirtualGamepadButton.L1,
-                baseAlpha = overlayOpacity,
+                baseAlpha = clampedAlpha,
+                scale = clampedScale,
+                hapticsEnabled = hapticsEnabled,
                 onPressChanged = { pressed -> onButtonPress(VirtualGamepadButton.L1, pressed) }
-            )
-
-            PauseMenuButton(
-                baseAlpha = overlayOpacity + 0.15f,
-                onClick = onPauseMenuClick
             )
 
             ShoulderTriggerButton(
                 button = VirtualGamepadButton.R1,
-                baseAlpha = overlayOpacity,
+                baseAlpha = clampedAlpha,
+                scale = clampedScale,
+                hapticsEnabled = hapticsEnabled,
                 onPressChanged = { pressed -> onButtonPress(VirtualGamepadButton.R1, pressed) }
             )
         }
 
-        // Kiri Bawah: Virtual Analog Stick (-1.0f s/d 1.0f)
-        VirtualAnalogStick(
-            baseAlpha = overlayOpacity,
-            onJoystickMove = onJoystickMove,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 12.dp, bottom = 10.dp)
-        )
+        // Bottom Left: Precision 8-Way D-Pad OR Analog Stick
+        if (inputMode == DirectionInputMode.DPAD) {
+            VirtualDPad(
+                baseAlpha = clampedAlpha,
+                padSize = (152 * clampedScale).dp,
+                hapticsEnabled = hapticsEnabled,
+                onDirectionsChanged = onDirectionsChanged,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = 10.dp)
+            )
+        } else {
+            VirtualAnalogStick(
+                baseAlpha = clampedAlpha,
+                outerSize = (148 * clampedScale).dp,
+                knobSize = (60 * clampedScale).dp,
+                hapticsEnabled = hapticsEnabled,
+                onJoystickMove = onJoystickMove,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = 10.dp)
+            )
+        }
 
-        // Kanan Bawah: Empat Action Buttons (A, B, X, Y) dalam Diamond Layout
+        // Bottom Center: SELECT & START Pill Buttons
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SystemPillButton(
+                button = VirtualGamepadButton.SELECT,
+                baseAlpha = clampedAlpha,
+                scale = clampedScale,
+                hapticsEnabled = hapticsEnabled,
+                onPressChanged = { pressed -> onButtonPress(VirtualGamepadButton.SELECT, pressed) }
+            )
+            SystemPillButton(
+                button = VirtualGamepadButton.START,
+                baseAlpha = clampedAlpha,
+                scale = clampedScale,
+                hapticsEnabled = hapticsEnabled,
+                onPressChanged = { pressed -> onButtonPress(VirtualGamepadButton.START, pressed) }
+            )
+        }
+
+        // Bottom Right: Slide-Across Multitouch Action Button Diamond (A, B, X, Y)
         ActionButtonDiamond(
-            baseAlpha = overlayOpacity,
+            baseAlpha = clampedAlpha,
+            scale = clampedScale,
+            hapticsEnabled = hapticsEnabled,
             onButtonPress = onButtonPress,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 12.dp, bottom = 10.dp)
+                .padding(end = 8.dp, bottom = 10.dp)
         )
+    }
+}
+
+@Composable
+fun VirtualDPad(
+    baseAlpha: Float,
+    padSize: Dp = 152.dp,
+    hapticsEnabled: Boolean = true,
+    onDirectionsChanged: (Set<Int>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    var activeDirs by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    val currentOnDirectionsChanged by rememberUpdatedState(onDirectionsChanged)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (activeDirs.isNotEmpty()) {
+                activeDirs = emptySet()
+                currentOnDirectionsChanged(emptySet())
+            }
+        }
+    }
+
+    val animatedAlpha by animateFloatAsState(
+        targetValue = if (activeDirs.isNotEmpty()) (baseAlpha + 0.30f).coerceAtMost(0.95f) else baseAlpha,
+        label = "DPadAlpha"
+    )
+
+    val upIdx = EmulatorJsEngine.gbaKeyIndex("UP")
+    val downIdx = EmulatorJsEngine.gbaKeyIndex("DOWN")
+    val leftIdx = EmulatorJsEngine.gbaKeyIndex("LEFT")
+    val rightIdx = EmulatorJsEngine.gbaKeyIndex("RIGHT")
+
+    Box(
+        modifier = modifier
+            .size(padSize)
+            .alpha(animatedAlpha)
+            .pointerInput(padSize, hapticsEnabled) {
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressedChanges = event.changes.filter { it.pressed }
+                            val nextDirs = if (pressedChanges.isEmpty()) {
+                                emptySet()
+                            } else {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val radius = size.width / 2f
+                                val merged = mutableSetOf<Int>()
+                                pressedChanges.forEach { change ->
+                                    change.consume()
+                                    merged.addAll(
+                                        VirtualGamepadInputMapper.mapDpadTouchToGbaDirections(
+                                            dx = change.position.x - center.x,
+                                            dy = change.position.y - center.y,
+                                            radius = radius
+                                        )
+                                    )
+                                }
+                                merged
+                            }
+                            if (nextDirs != activeDirs) {
+                                if (hapticsEnabled && (nextDirs - activeDirs).isNotEmpty()) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                activeDirs = nextDirs
+                                currentOnDirectionsChanged(nextDirs)
+                            }
+                        }
+                    }
+                } finally {
+                    if (activeDirs.isNotEmpty()) {
+                        activeDirs = emptySet()
+                        currentOnDirectionsChanged(emptySet())
+                    }
+                }
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val arm = w * 0.34f
+            val offset = (w - arm) / 2f
+            val corner = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+
+            // Soft radial backing ring
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x440F172A), Color(0x88090D16)),
+                    center = Offset(w / 2f, h / 2f),
+                    radius = w / 2f
+                ),
+                radius = w / 2f
+            )
+            drawCircle(
+                color = if (activeDirs.isNotEmpty()) NexusHudTokens.GlassBorderActive else NexusHudTokens.ControlBorderIdle,
+                radius = w / 2f - 1.5.dp.toPx(),
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+
+            // Cross bars
+            drawRoundRect(
+                color = NexusHudTokens.ControlFillIdle,
+                topLeft = Offset(offset, w * 0.08f),
+                size = Size(arm, h * 0.84f),
+                cornerRadius = corner
+            )
+            drawRoundRect(
+                color = NexusHudTokens.ControlFillIdle,
+                topLeft = Offset(w * 0.08f, offset),
+                size = Size(w * 0.84f, arm),
+                cornerRadius = corner
+            )
+
+            // Active directional highlights
+            val highlight = NexusHudTokens.AccentCyan
+            if (upIdx in activeDirs) {
+                drawRoundRect(
+                    color = highlight,
+                    topLeft = Offset(offset + 3.dp.toPx(), w * 0.09f),
+                    size = Size(arm - 6.dp.toPx(), h * 0.30f),
+                    cornerRadius = corner
+                )
+            }
+            if (downIdx in activeDirs) {
+                drawRoundRect(
+                    color = highlight,
+                    topLeft = Offset(offset + 3.dp.toPx(), h * 0.61f),
+                    size = Size(arm - 6.dp.toPx(), h * 0.30f),
+                    cornerRadius = corner
+                )
+            }
+            if (leftIdx in activeDirs) {
+                drawRoundRect(
+                    color = highlight,
+                    topLeft = Offset(w * 0.09f, offset + 3.dp.toPx()),
+                    size = Size(w * 0.30f, arm - 6.dp.toPx()),
+                    cornerRadius = corner
+                )
+            }
+            if (rightIdx in activeDirs) {
+                drawRoundRect(
+                    color = highlight,
+                    topLeft = Offset(w * 0.61f, offset + 3.dp.toPx()),
+                    size = Size(w * 0.30f, arm - 6.dp.toPx()),
+                    cornerRadius = corner
+                )
+            }
+
+            // Center pivot dimple
+            drawCircle(
+                color = Color(0x55FFFFFF),
+                radius = arm * 0.20f,
+                center = Offset(w / 2f, h / 2f),
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+        }
     }
 }
 
@@ -125,7 +348,8 @@ fun VirtualAnalogStick(
     baseAlpha: Float,
     onJoystickMove: (x: Float, y: Float) -> Unit,
     outerSize: Dp = 148.dp,
-    knobSize: Dp = 62.dp,
+    knobSize: Dp = 60.dp,
+    hapticsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -135,9 +359,21 @@ fun VirtualAnalogStick(
     var knobOffsetX by remember { mutableFloatStateOf(0f) }
     var knobOffsetY by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
+    val currentOnJoystickMove by rememberUpdatedState(onJoystickMove)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isDragging || knobOffsetX != 0f || knobOffsetY != 0f) {
+                isDragging = false
+                knobOffsetX = 0f
+                knobOffsetY = 0f
+                currentOnJoystickMove(0f, 0f)
+            }
+        }
+    }
 
     val animatedAlpha by animateFloatAsState(
-        targetValue = if (isDragging) 0.90f else baseAlpha,
+        targetValue = if (isDragging) 0.92f else baseAlpha,
         label = "AnalogStickAlpha"
     )
 
@@ -146,183 +382,236 @@ fun VirtualAnalogStick(
         modifier = modifier
             .size(outerSize)
             .alpha(animatedAlpha)
-            .pointerInput(maxRadiusPx) {
-                detectDragGestures(
-                    onDragStart = {
-                        isDragging = true
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    },
-                    onDragEnd = {
-                        isDragging = false
-                        knobOffsetX = 0f
-                        knobOffsetY = 0f
-                        onJoystickMove(0f, 0f)
-                    },
-                    onDragCancel = {
-                        isDragging = false
-                        knobOffsetX = 0f
-                        knobOffsetY = 0f
-                        onJoystickMove(0f, 0f)
-                    },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        val rawX = knobOffsetX + dragAmount.x
-                        val rawY = knobOffsetY + dragAmount.y
-                        val distance = hypot(rawX, rawY)
+            .pointerInput(maxRadiusPx, hapticsEnabled) {
+                try {
+                    detectDragGestures(
+                        onDragStart = {
+                            isDragging = true
+                            if (hapticsEnabled) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                        onDragEnd = {
+                            isDragging = false
+                            knobOffsetX = 0f
+                            knobOffsetY = 0f
+                            currentOnJoystickMove(0f, 0f)
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            knobOffsetX = 0f
+                            knobOffsetY = 0f
+                            currentOnJoystickMove(0f, 0f)
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            val rawX = knobOffsetX + dragAmount.x
+                            val rawY = knobOffsetY + dragAmount.y
+                            val distance = hypot(rawX, rawY)
 
-                        if (distance <= maxRadiusPx) {
-                            knobOffsetX = rawX
-                            knobOffsetY = rawY
-                        } else {
-                            val angle = atan2(rawY, rawX)
-                            knobOffsetX = cos(angle) * maxRadiusPx
-                            knobOffsetY = sin(angle) * maxRadiusPx
+                            if (distance <= maxRadiusPx) {
+                                knobOffsetX = rawX
+                                knobOffsetY = rawY
+                            } else {
+                                val angle = atan2(rawY, rawX)
+                                knobOffsetX = cos(angle) * maxRadiusPx
+                                knobOffsetY = sin(angle) * maxRadiusPx
+                            }
+
+                            val normalizedX = (knobOffsetX / maxRadiusPx).coerceIn(-1f, 1f)
+                            val normalizedY = (knobOffsetY / maxRadiusPx).coerceIn(-1f, 1f)
+                            currentOnJoystickMove(normalizedX, normalizedY)
                         }
-
-                        val normalizedX = (knobOffsetX / maxRadiusPx).coerceIn(-1f, 1f)
-                        val normalizedY = (knobOffsetY / maxRadiusPx).coerceIn(-1f, 1f)
-                        onJoystickMove(normalizedX, normalizedY)
+                    )
+                } finally {
+                    if (isDragging || knobOffsetX != 0f || knobOffsetY != 0f) {
+                        isDragging = false
+                        knobOffsetX = 0f
+                        knobOffsetY = 0f
+                        currentOnJoystickMove(0f, 0f)
                     }
-                )
+                }
             }
     ) {
-        // Cincin Dasar Analog & Garis Sumbu
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val outerRadius = size.minDimension / 2f
 
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0x550F172A),
-                        Color(0xAA090D16)
-                    ),
+                    colors = listOf(Color(0x550F172A), Color(0xAA090D16)),
                     center = center,
                     radius = outerRadius
                 ),
                 radius = outerRadius,
                 center = center
             )
-
             drawCircle(
-                color = if (isDragging) Color(0xFF00E5FF) else Color(0xFF475569),
+                color = if (isDragging) NexusHudTokens.AccentCyan else NexusHudTokens.ControlBorderIdle,
                 radius = outerRadius - 2.dp.toPx(),
                 center = center,
-                style = Stroke(width = 2.5.dp.toPx())
+                style = Stroke(width = 2.dp.toPx())
             )
-
-            // Garis arah halus di dalam cincin
             drawCircle(
                 color = Color(0x4438BDF8),
-                radius = outerRadius * 0.55f,
+                radius = outerRadius * 0.52f,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
             )
-
-            // Garis konektor dari titik pusat ke posisi thumbstick
             if (isDragging) {
                 drawLine(
-                    color = Color(0xAA00E5FF),
+                    color = NexusHudTokens.AccentCyan.copy(alpha = 0.7f),
                     start = center,
                     end = Offset(center.x + knobOffsetX, center.y + knobOffsetY),
-                    strokeWidth = 3.dp.toPx()
+                    strokeWidth = 2.5.dp.toPx()
                 )
             }
         }
 
-        // Thumbstick Knob yang mengikuti jari
         Surface(
             modifier = Modifier
                 .offset {
-                    IntOffset(
-                        x = knobOffsetX.roundToInt(),
-                        y = knobOffsetY.roundToInt()
-                    )
+                    IntOffset(x = knobOffsetX.roundToInt(), y = knobOffsetY.roundToInt())
                 }
                 .size(knobSize),
             shape = CircleShape,
-            color = if (isDragging) Color(0xFF00E5FF) else Color(0xFF1E293B),
+            color = if (isDragging) NexusHudTokens.AccentCyan else NexusHudTokens.ControlFillIdle,
             border = BorderStroke(
                 width = 2.dp,
-                color = if (isDragging) Color(0xFFFFFFFF) else Color(0xFF00E5FF)
+                color = if (isDragging) Color.White else NexusHudTokens.AccentCyan
             )
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = "L3",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold
-                    ),
-                    color = if (isDragging) Color(0xFF061018) else Color(0xFF94A3B8)
+                    text = "L",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = if (isDragging) NexusHudTokens.ControlActiveText else NexusHudTokens.TextMuted
                 )
             }
         }
     }
 }
 
+/**
+ * Slide-across multitouch Action Button Diamond:
+ * Tracks all active pointers across the diamond bounds so the player can
+ * slide their thumb seamlessly between B and A (or hold both simultaneously).
+ */
 @Composable
 private fun ActionButtonDiamond(
     baseAlpha: Float,
+    scale: Float,
+    hapticsEnabled: Boolean,
     onButtonPress: (button: VirtualGamepadButton, isPressed: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val buttonSize = 54.dp
-    val containerSize = 164.dp
+    val haptic = LocalHapticFeedback.current
+    val buttonSize = (54 * scale).dp
+    val containerSize = (164 * scale).dp
+    var pressedButtons by remember { mutableStateOf<Set<VirtualGamepadButton>>(emptySet()) }
+    val currentOnButtonPress by rememberUpdatedState(onButtonPress)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (pressedButtons.isNotEmpty()) {
+                pressedButtons.forEach { currentOnButtonPress(it, false) }
+                pressedButtons = emptySet()
+            }
+        }
+    }
 
     Box(
-        modifier = modifier.size(containerSize)
+        modifier = modifier
+            .size(containerSize)
+            .pointerInput(scale, hapticsEnabled) {
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val w = size.width.toFloat()
+                            val h = size.height.toFloat()
+                            val btnRadius = (w * 0.34f) * 0.58f
+                            val hitRadius = btnRadius * 1.25f
+
+                            val centers = mapOf(
+                                VirtualGamepadButton.Y to Offset(w * 0.5f, h * 0.17f),
+                                VirtualGamepadButton.X to Offset(w * 0.17f, h * 0.5f),
+                                VirtualGamepadButton.B to Offset(w * 0.83f, h * 0.5f),
+                                VirtualGamepadButton.A to Offset(w * 0.5f, h * 0.83f)
+                            )
+
+                            val nextPressed = mutableSetOf<VirtualGamepadButton>()
+                            event.changes.filter { it.pressed }.forEach { change ->
+                                change.consume()
+                                val pos = change.position
+                                centers.forEach { (btn, center) ->
+                                    if (hypot(pos.x - center.x, pos.y - center.y) <= hitRadius) {
+                                        nextPressed.add(btn)
+                                    }
+                                }
+                            }
+
+                            if (nextPressed != pressedButtons) {
+                                val newlyPressed = nextPressed - pressedButtons
+                                val newlyReleased = pressedButtons - nextPressed
+                                if (hapticsEnabled && newlyPressed.isNotEmpty()) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                newlyReleased.forEach { currentOnButtonPress(it, false) }
+                                newlyPressed.forEach { currentOnButtonPress(it, true) }
+                                pressedButtons = nextPressed
+                            }
+                        }
+                    }
+                } finally {
+                    if (pressedButtons.isNotEmpty()) {
+                        pressedButtons.forEach { currentOnButtonPress(it, false) }
+                        pressedButtons = emptySet()
+                    }
+                }
+            }
     ) {
-        // Y (Atas)
-        RoundActionButton(
+        RoundActionButtonVisual(
             button = VirtualGamepadButton.Y,
             buttonSize = buttonSize,
             baseAlpha = baseAlpha,
-            onPressChanged = { onButtonPress(VirtualGamepadButton.Y, it) },
+            isPressed = VirtualGamepadButton.Y in pressedButtons,
             modifier = Modifier.align(Alignment.TopCenter)
         )
-
-        // X (Kiri)
-        RoundActionButton(
+        RoundActionButtonVisual(
             button = VirtualGamepadButton.X,
             buttonSize = buttonSize,
             baseAlpha = baseAlpha,
-            onPressChanged = { onButtonPress(VirtualGamepadButton.X, it) },
+            isPressed = VirtualGamepadButton.X in pressedButtons,
             modifier = Modifier.align(Alignment.CenterStart)
         )
-
-        // B (Kanan)
-        RoundActionButton(
+        RoundActionButtonVisual(
             button = VirtualGamepadButton.B,
             buttonSize = buttonSize,
             baseAlpha = baseAlpha,
-            onPressChanged = { onButtonPress(VirtualGamepadButton.B, it) },
+            isPressed = VirtualGamepadButton.B in pressedButtons,
             modifier = Modifier.align(Alignment.CenterEnd)
         )
-
-        // A (Bawah)
-        RoundActionButton(
+        RoundActionButtonVisual(
             button = VirtualGamepadButton.A,
             buttonSize = buttonSize,
             baseAlpha = baseAlpha,
-            onPressChanged = { onButtonPress(VirtualGamepadButton.A, it) },
+            isPressed = VirtualGamepadButton.A in pressedButtons,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 }
 
 @Composable
-private fun RoundActionButton(
+private fun RoundActionButtonVisual(
     button: VirtualGamepadButton,
     buttonSize: Dp,
     baseAlpha: Float,
-    onPressChanged: (Boolean) -> Unit,
+    isPressed: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
-    var isPressed by remember { mutableStateOf(false) }
-
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 1.15f else 1.0f,
+        targetValue = if (isPressed) 1.14f else 1.0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "ActionButtonScale"
     )
@@ -338,23 +627,11 @@ private fun RoundActionButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .alpha(alpha)
-            .pointerInput(button) {
-                detectTapGestures(
-                    onPress = {
-                        isPressed = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onPressChanged(true)
-                        tryAwaitRelease()
-                        isPressed = false
-                        onPressChanged(false)
-                    }
-                )
-            },
+            .alpha(alpha),
         shape = CircleShape,
-        color = if (isPressed) button.accentColor else Color(0xFF0F172A),
+        color = if (isPressed) button.accentColor else NexusHudTokens.ControlFillIdle,
         border = BorderStroke(
-            width = if (isPressed) 2.5.dp else 2.dp,
+            width = if (isPressed) 2.5.dp else 1.8.dp,
             color = button.accentColor
         )
     ) {
@@ -363,9 +640,9 @@ private fun RoundActionButton(
                 text = button.label,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp
+                    fontSize = 17.sp
                 ),
-                color = if (isPressed) Color(0xFF061018) else button.accentColor
+                color = if (isPressed) NexusHudTokens.ControlActiveText else button.accentColor
             )
         }
     }
@@ -375,10 +652,22 @@ private fun RoundActionButton(
 private fun ShoulderTriggerButton(
     button: VirtualGamepadButton,
     baseAlpha: Float,
+    scale: Float,
+    hapticsEnabled: Boolean,
     onPressChanged: (Boolean) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
+    val currentOnPressChanged by rememberUpdatedState(onPressChanged)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isPressed) {
+                isPressed = false
+                currentOnPressChanged(false)
+            }
+        }
+    }
 
     val alpha by animateFloatAsState(
         targetValue = if (isPressed) 0.95f else baseAlpha,
@@ -387,24 +676,33 @@ private fun ShoulderTriggerButton(
 
     Surface(
         modifier = Modifier
-            .width(96.dp)
-            .height(42.dp)
+            .width((90 * scale).dp)
+            .height((38 * scale).dp)
             .alpha(alpha)
-            .pointerInput(button) {
-                detectTapGestures(
-                    onPress = {
-                        isPressed = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onPressChanged(true)
-                        tryAwaitRelease()
+            .pointerInput(button, hapticsEnabled) {
+                try {
+                    detectTapGestures(
+                        onPress = {
+                            isPressed = true
+                            if (hapticsEnabled) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                            currentOnPressChanged(true)
+                            tryAwaitRelease()
+                            isPressed = false
+                            currentOnPressChanged(false)
+                        }
+                    )
+                } finally {
+                    if (isPressed) {
                         isPressed = false
-                        onPressChanged(false)
+                        currentOnPressChanged(false)
                     }
-                )
+                }
             },
-        shape = RoundedCornerShape(12.dp),
-        color = if (isPressed) button.accentColor else Color(0xFF111827),
-        border = BorderStroke(1.5.dp, button.accentColor)
+        shape = RoundedCornerShape(14.dp),
+        color = if (isPressed) button.accentColor else NexusHudTokens.ControlFillIdle,
+        border = BorderStroke(1.5.dp, button.accentColor.copy(alpha = 0.85f))
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -413,57 +711,80 @@ private fun ShoulderTriggerButton(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp
                 ),
-                color = if (isPressed) Color(0xFF061018) else button.accentColor
+                color = if (isPressed) NexusHudTokens.ControlActiveText else button.accentColor
             )
         }
     }
 }
 
 @Composable
-private fun PauseMenuButton(
+private fun SystemPillButton(
+    button: VirtualGamepadButton,
     baseAlpha: Float,
-    onClick: () -> Unit
+    scale: Float,
+    hapticsEnabled: Boolean,
+    onPressChanged: (Boolean) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
+    val currentOnPressChanged by rememberUpdatedState(onPressChanged)
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isPressed) {
+                isPressed = false
+                currentOnPressChanged(false)
+            }
+        }
+    }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else baseAlpha,
+        label = "SystemPillAlpha"
+    )
 
     Surface(
         modifier = Modifier
-            .alpha(if (isPressed) 0.95f else baseAlpha)
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        isPressed = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        val released = tryAwaitRelease()
-                        isPressed = false
-                        if (released) {
-                            onClick()
+            .width((68 * scale).dp)
+            .height((26 * scale).dp)
+            .alpha(alpha)
+            .pointerInput(button, hapticsEnabled) {
+                try {
+                    detectTapGestures(
+                        onPress = {
+                            isPressed = true
+                            if (hapticsEnabled) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            currentOnPressChanged(true)
+                            tryAwaitRelease()
+                            isPressed = false
+                            currentOnPressChanged(false)
                         }
+                    )
+                } finally {
+                    if (isPressed) {
+                        isPressed = false
+                        currentOnPressChanged(false)
                     }
-                )
+                }
             },
         shape = RoundedCornerShape(50),
-        color = Color(0xFF111827),
-        border = BorderStroke(1.dp, Color(0xFF475569))
+        color = if (isPressed) NexusHudTokens.AccentCyan else NexusHudTokens.ControlFillIdle,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isPressed) Color.White else NexusHudTokens.ControlBorderIdle
+        )
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Text(
-                text = "⏸",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFF00E5FF)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "MENU / EXIT",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                text = button.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.8.sp
                 ),
-                color = Color(0xFFF8FAFC)
+                color = if (isPressed) NexusHudTokens.ControlActiveText else NexusHudTokens.ButtonSystem
             )
         }
     }

@@ -192,7 +192,8 @@ fun BiosGuideScreen(
                     locationLabel = "",
                     location = "",
                     steps = listOf(
-                        "Tidak ada file BIOS yang perlu disiapkan untuk sistem-sistem ini."
+                        "Tidak ada file BIOS yang perlu disiapkan untuk emulator eksternal di atas.",
+                        "Catatan player in-app GBA (IodineGBA v1.5.0): core ini memerlukan gba_bios.bin (tepat 16 KiB) milikmu sendiri di folder /NexusDeck/bios/ — tanpa file tersebut, gunakan tombol Buka di Engine Eksternal (Lemuroid)."
                     )
                 )
                 Spacer(modifier = Modifier.height(24.dp))
