@@ -1,88 +1,88 @@
 {
   "entries": {
     "aps3e": {
-      "checkedAtEpochMs": 1798803433730,
+      "checkedAtEpochMs": 1798886483531,
       "consecutiveFailures": 0,
       "finalUrl": "https://play.google.com/store/apps/details?id=aenu.aps3e",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433730,
+      "lastAliveAtEpochMs": 1798886483531,
       "reason": null,
       "status": "ALIVE"
     },
     "armsx3": {
-      "checkedAtEpochMs": 1798803433788,
+      "checkedAtEpochMs": 1798886483633,
       "consecutiveFailures": 0,
       "finalUrl": "https://play.google.com/store/apps/details?id=com.armsx3.play",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433788,
+      "lastAliveAtEpochMs": 1798886483633,
       "reason": null,
       "status": "ALIVE"
     },
     "azahar": {
-      "checkedAtEpochMs": 1798803433550,
+      "checkedAtEpochMs": 1798886483416,
       "consecutiveFailures": 0,
-      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/767183985/29ece450-f64c-44f7-aee8-4a6da420b065?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-01T12%3A10%3A19Z&rscd=attachment%3B+filename%3Dazahar-android-vanilla-2126.2.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-01T11%3A10%3A03Z&ske=2027-01-01T12%3A10%3A19Z&sks=b&skv=2018-11-09&sig=U0lMr4sin0MMWxYSri1zYzshAKmhQBrjPwIYS3dU6u8%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODgwNTIzMywibmJmIjoxNzk4ODAzNDMzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.ESnn9cTeOThkRov_QBJGTvPpAf3gYl4x8wOmzRy3xh4&response-content-disposition=attachment%3B%20filename%3Dazahar-android-vanilla-2126.2.apk&response-content-type=application%2Fvnd.android.package-archive",
+      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/767183985/29ece450-f64c-44f7-aee8-4a6da420b065?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-02T11%3A16%3A28Z&rscd=attachment%3B+filename%3Dazahar-android-vanilla-2126.2.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-02T10%3A15%3A41Z&ske=2027-01-02T11%3A16%3A28Z&sks=b&skv=2018-11-09&sig=X3N1lzIQ8omRkPAc%2BEvUQPZ3LtCkTcXf3WsZlHAQ680%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODg4ODI4MywibmJmIjoxNzk4ODg2NDgzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.5UiilQ1oqP7laKzmV4b_r8zS40tTy7Gt-a-gsI8Nq34&response-content-disposition=attachment%3B%20filename%3Dazahar-android-vanilla-2126.2.apk&response-content-type=application%2Fvnd.android.package-archive",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433550,
+      "lastAliveAtEpochMs": 1798886483416,
       "reason": null,
       "status": "ALIVE"
     },
     "duckstation": {
-      "checkedAtEpochMs": 1798803433774,
+      "checkedAtEpochMs": 1798886483572,
       "consecutiveFailures": 0,
       "finalUrl": "https://play.google.com/store/apps/details?id=com.github.stenzek.duckstation",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433774,
+      "lastAliveAtEpochMs": 1798886483572,
       "reason": null,
       "status": "ALIVE"
     },
     "gamenative": {
-      "checkedAtEpochMs": 1798803433417,
+      "checkedAtEpochMs": 1798886483249,
       "consecutiveFailures": 0,
-      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/970046788/ec4b3aae-3df0-47fe-b7c0-00ea0077f3df?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-01T12%3A32%3A49Z&rscd=attachment%3B+filename%3Dgamenative-v1.4.0.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-01T11%3A31%3A52Z&ske=2027-01-01T12%3A32%3A49Z&sks=b&skv=2018-11-09&sig=jr9WRm5MTurgYw1jEQmiNGMnD7Dz%2F0aichLtll6mF0Y%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODgwNzAzMywibmJmIjoxNzk4ODAzNDMzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.5YArqrNhF-Isz_nNQa7QynuRN0iG540PgIxnpps8p44&response-content-disposition=attachment%3B%20filename%3Dgamenative-v1.4.0.apk&response-content-type=application%2Fvnd.android.package-archive",
+      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/970046788/ec4b3aae-3df0-47fe-b7c0-00ea0077f3df?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-02T11%3A30%3A19Z&rscd=attachment%3B+filename%3Dgamenative-v1.4.0.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-02T10%3A29%3A56Z&ske=2027-01-02T11%3A30%3A19Z&sks=b&skv=2018-11-09&sig=bVekgSSZRukMCTUs5XqdAkrd72XBTaBhsdz0iou%2FGcQ%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODg5MDA4MywibmJmIjoxNzk4ODg2NDgzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.brFV5J7C9Uct9FY2noQGvdqECr2zJ9DXEPXU6ubclJQ&response-content-disposition=attachment%3B%20filename%3Dgamenative-v1.4.0.apk&response-content-type=application%2Fvnd.android.package-archive",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433417,
+      "lastAliveAtEpochMs": 1798886483249,
       "reason": null,
       "status": "ALIVE"
     },
     "lemuroid": {
-      "checkedAtEpochMs": 1798803433863,
+      "checkedAtEpochMs": 1798886483666,
       "consecutiveFailures": 0,
-      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/226883777/d44f8c3c-c70e-4d4c-a8dc-c323f3f3cf1a?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-01T12%3A13%3A09Z&rscd=attachment%3B+filename%3Dlemuroid-app-free-dynamic-release.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-01T11%3A13%3A01Z&ske=2027-01-01T12%3A13%3A09Z&sks=b&skv=2018-11-09&sig=Q6bCqeoYv76Hmfr8Y%2B%2F9zg4rlsGwK8%2FVwC4CFqZmi7c%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODgwNTIzMywibmJmIjoxNzk4ODAzNDMzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.ESnn9cTeOThkRov_QBJGTvPpAf3gYl4x8wOmzRy3xh4&response-content-disposition=attachment%3B%20filename%3Dlemuroid-app-free-dynamic-release.apk&response-content-type=application%2Fvnd.android.package-archive",
+      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/226883777/d44f8c3c-c70e-4d4c-a8dc-c323f3f3cf1a?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-02T11%3A16%3A35Z&rscd=attachment%3B+filename%3Dlemuroid-app-free-dynamic-release.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-02T10%3A15%3A46Z&ske=2027-01-02T11%3A16%3A35Z&sks=b&skv=2018-11-09&sig=oDRk%2BkRadbPNL4uJiCi5JEs5nExpUUh1OAdy1eZ2FvM%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODg4ODI4MywibmJmIjoxNzk4ODg2NDgzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.5UiilQ1oqP7laKzmV4b_r8zS40tTy7Gt-a-gsI8Nq34&response-content-disposition=attachment%3B%20filename%3Dlemuroid-app-free-dynamic-release.apk&response-content-type=application%2Fvnd.android.package-archive",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433863,
+      "lastAliveAtEpochMs": 1798886483666,
       "reason": null,
       "status": "ALIVE"
     },
     "melonds": {
-      "checkedAtEpochMs": 1798803433418,
+      "checkedAtEpochMs": 1798886483250,
       "consecutiveFailures": 0,
-      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/159060557/c3579061-5c12-414c-8111-d5ee4efebe61?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-01T12%3A25%3A12Z&rscd=attachment%3B+filename%3Dapp-gitHub-prod-release.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-01T11%3A24%3A22Z&ske=2027-01-01T12%3A25%3A12Z&sks=b&skv=2018-11-09&sig=JwHxgXcf9v%2B%2BWDF5kdykT68gzWs%2BnT4CqPoGM7lPz64%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODgwNTIzMywibmJmIjoxNzk4ODAzNDMzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.ESnn9cTeOThkRov_QBJGTvPpAf3gYl4x8wOmzRy3xh4&response-content-disposition=attachment%3B%20filename%3Dapp-gitHub-prod-release.apk&response-content-type=application%2Fvnd.android.package-archive",
+      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/159060557/c3579061-5c12-414c-8111-d5ee4efebe61?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-02T11%3A34%3A34Z&rscd=attachment%3B+filename%3Dapp-gitHub-prod-release.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-02T10%3A34%3A17Z&ske=2027-01-02T11%3A34%3A34Z&sks=b&skv=2018-11-09&sig=fFsOneiNJIepH%2F8ayphxKwntoWG9DOzXQqYD1mLn8PQ%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODg4ODI4MywibmJmIjoxNzk4ODg2NDgzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.5UiilQ1oqP7laKzmV4b_r8zS40tTy7Gt-a-gsI8Nq34&response-content-disposition=attachment%3B%20filename%3Dapp-gitHub-prod-release.apk&response-content-type=application%2Fvnd.android.package-archive",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433418,
+      "lastAliveAtEpochMs": 1798886483250,
       "reason": null,
       "status": "ALIVE"
     },
     "nethersx2": {
-      "checkedAtEpochMs": 1798803433417,
+      "checkedAtEpochMs": 1798886483249,
       "consecutiveFailures": 0,
-      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/708071401/8eace8f0-a3bf-4289-b1e0-22830c6bda57?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-01T12%3A18%3A55Z&rscd=attachment%3B+filename%3DNetherSX2-v2.2n-3668.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-01T11%3A18%3A23Z&ske=2027-01-01T12%3A18%3A55Z&sks=b&skv=2018-11-09&sig=l6wK0ovabFrVGYbRRCK4Pd65yVP6%2FkZ7DKqpEY%2BL4qU%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODgwNTIzMywibmJmIjoxNzk4ODAzNDMzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.ESnn9cTeOThkRov_QBJGTvPpAf3gYl4x8wOmzRy3xh4&response-content-disposition=attachment%3B%20filename%3DNetherSX2-v2.2n-3668.apk&response-content-type=application%2Fvnd.android.package-archive",
+      "finalUrl": "https://release-assets.githubusercontent.com/github-production-release-asset/708071401/8eace8f0-a3bf-4289-b1e0-22830c6bda57?sp=r&sv=2018-11-09&sr=b&spr=https&se=2027-01-02T11%3A16%3A37Z&rscd=attachment%3B+filename%3DNetherSX2-v2.2n-3668.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2027-01-02T10%3A16%3A16Z&ske=2027-01-02T11%3A16%3A37Z&sks=b&skv=2018-11-09&sig=dSZMjwRQHgF13ba7qJBEJ1I8OSdruRtVrtivK5AMQ00%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODg4ODI4MywibmJmIjoxNzk4ODg2NDgzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.5UiilQ1oqP7laKzmV4b_r8zS40tTy7Gt-a-gsI8Nq34&response-content-disposition=attachment%3B%20filename%3DNetherSX2-v2.2n-3668.apk&response-content-type=application%2Fvnd.android.package-archive",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433417,
+      "lastAliveAtEpochMs": 1798886483249,
       "reason": null,
       "status": "ALIVE"
     },
     "ppsspp": {
-      "checkedAtEpochMs": 1798803433416,
+      "checkedAtEpochMs": 1798886483249,
       "consecutiveFailures": 0,
       "finalUrl": "https://play.google.com/store/apps/details?id=org.ppsspp.ppsspp",
       "httpStatus": 200,
-      "lastAliveAtEpochMs": 1798803433416,
+      "lastAliveAtEpochMs": 1798886483249,
       "reason": null,
       "status": "ALIVE"
     },
     "sudachi": {
-      "checkedAtEpochMs": 1798803433730,
+      "checkedAtEpochMs": 1798886483531,
       "consecutiveFailures": 0,
       "finalUrl": "",
       "httpStatus": -1,
@@ -91,7 +91,7 @@
       "status": "UNAVAILABLE"
     }
   },
-  "generatedAtEpochMs": 1798803433416,
+  "generatedAtEpochMs": 1798886483248,
   "generatedBy": "tools/check-engines.py (v1.2.0)",
   "version": 1
 }
